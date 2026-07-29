@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global Eats Atlas — Retro World Recipe Explorer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Arvo:ital,wght@0,400;0,700;1,400&family=Libre+Franklin:wght@400;500;600;700;800&display=swap');
+
+  :root{
+    --navy:#12233d;
+    --navy-deep:#0a1728;
+    --steel:#3d6da3;
+    --steel-2:#5c8bbf;
+    --powder:#aed4e6;
+    --powder-pale:#e7f2f7;
+    --teal:#238b7e;
+    --mustard:#f2a33d;
+    --coral:#e2593a;
+    --paper:#eef3f0;
+    --cream:#fbf6ea;
+    --ink:#152232;
+    --line:#0a1728;
+    --radius:14px;
+    --shadow: 5px 5px 0 var(--navy-deep);
+    --shadow-sm: 3px 3px 0 var(--navy-deep);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    font-family:'Libre Franklin', sans-serif;
+    background:
+      radial-gradient(circle at 15% 8%, rgba(174,212,230,0.5), transparent 40%),
+      radial-gradient(circle at 85% 30%, rgba(242,163,61,0.12), transparent 45%),
+      var(--paper);
+    color:var(--ink);
+    min-height:100vh;
+  }
+  h1,h2,h3{ font-family:'Arvo', serif; margin:0; }
+  .display{ font-family:'Bungee', cursive; }
+  a{color:inherit;}
+  button{ font-family:inherit; cursor:pointer; }
+  img{ max-width:100%; display:block; }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;
+    background:linear-gradient(180deg, var(--navy) 0%, var(--navy-deep) 100%);
+    color:var(--cream);
+    padding:52px 24px 40px;
+    overflow:hidden;
+    border-bottom:6px solid var(--mustard);
+  }
+  .hero::before, .hero::after{
+    content:"";
+    position:absolute;
+    border-radius:50%;
+    opacity:0.08;
+    background:var(--powder);
+  }
+  .hero::before{ width:340px; height:340px; top:-160px; right:-100px; }
+  .hero::after{ width:220px; height:220px; bottom:-140px; left:-60px; }
+  .hero-inner{
+    max-width:1180px; margin:0 auto; display:flex; align-items:center; gap:34px; flex-wrap:wrap;
+    position:relative; z-index:2;
+  }
+  .compass{
+    width:104px; height:104px; flex:0 0 auto;
+    animation: spin 40s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce){ .compass{ animation:none; } }
+  @keyframes spin{ from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+  .hero-title{ font-size:clamp(30px, 5.4vw, 54px); line-height:1.05; letter-spacing:0.5px; }
+  .hero-title span{ color:var(--mustard); }
+  .hero-sub{ font-family:'Arvo', serif; font-style:italic; margin-top:10px; color:var(--powder); font-size:15px; max-width:560px; }
+  .hero-stats{ display:flex; gap:14px; margin-top:18px; flex-wrap:wrap; }
+  .stat-chip{
+    background:rgba(255,255,255,0.08); border:2px solid var(--powder);
+    border-radius:30px; padding:6px 16px; font-size:13px; font-weight:700;
+    display:flex; gap:6px; align-items:baseline;
+  }
+  .stat-chip b{ font-family:'Arvo',serif; color:var(--mustard); font-size:16px; }
+
+  /* ---------- CONTROLS ---------- */
+  .controls-wrap{ max-width:1180px; margin:-26px auto 0; padding:0 24px; position:relative; z-index:5; }
+  .search-row{ display:flex; gap:12px; flex-wrap:wrap; }
+  .search-box{
+    flex:1 1 320px; display:flex; align-items:center; gap:10px;
+    background:var(--cream); border:3px solid var(--navy); border-radius:40px;
+    padding:10px 20px; box-shadow:var(--shadow);
+  }
+  .search-box input{
+    border:none; outline:none; background:transparent; width:100%;
+    font-size:16px; font-weight:600; color:var(--navy);
+  }
+  .filter-toggle-group{ display:flex; gap:10px; flex-wrap:wrap; }
+  .ret-btn{
+    background:var(--steel); color:var(--cream); border:3px solid var(--navy);
+    border-radius:30px; padding:10px 18px; font-weight:700; font-size:14px;
+    box-shadow:var(--shadow-sm); transition:transform .12s ease;
+    white-space:nowrap;
+  }
+  .ret-btn:hover{ transform:translate(-2px,-2px); }
+  .ret-btn:active{ transform:translate(1px,1px); box-shadow:1px 1px 0 var(--navy-deep); }
+  .ret-btn.accent{ background:var(--coral); }
+  .ret-btn.on{ background:var(--teal); }
+  .ret-btn .count{
+    background:var(--mustard); color:var(--navy-deep); border-radius:50%;
+    font-size:11px; padding:1px 7px; margin-left:6px; font-weight:800;
+  }
+  .filter-panels{ position:relative; }
+  .dropdown{
+    display:none; position:absolute; top:8px; left:0; z-index:30;
+    background:var(--cream); border:3px solid var(--navy); border-radius:12px;
+    box-shadow:var(--shadow); padding:14px; width:280px; max-height:340px; overflow-y:auto;
+  }
+  .dropdown.open{ display:block; }
+  .dropdown h4{ font-size:13px; text-transform:uppercase; letter-spacing:1px; color:var(--steel); margin-bottom:8px; }
+  .dropdown label{ display:flex; align-items:center; gap:8px; font-size:14px; padding:5px 2px; cursor:pointer; border-radius:6px; }
+  .dropdown label:hover{ background:var(--powder-pale); }
+  .dropdown input[type=checkbox]{ accent-color:var(--teal); width:16px; height:16px; }
+  .dropdown .mini-search{
+    width:100%; padding:6px 10px; border:2px solid var(--powder); border-radius:8px;
+    margin-bottom:8px; font-size:13px;
+  }
+  .note-line{ font-size:11px; color:#5a6b7a; font-style:italic; margin-top:8px; line-height:1.4; }
+
+  .active-chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .chip{
+    background:var(--navy); color:var(--cream); border-radius:20px; padding:5px 12px;
+    font-size:12px; font-weight:700; display:flex; align-items:center; gap:6px;
+  }
+  .chip button{ background:none; border:none; color:var(--mustard); font-weight:900; font-size:13px; }
+
+  /* ---------- GRID ---------- */
+  .grid-wrap{ max-width:1180px; margin:30px auto; padding:0 24px 60px; }
+  .result-line{ font-family:'Arvo',serif; font-size:14px; color:var(--steel); margin-bottom:16px; }
+  .grid{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:26px;
+  }
+  .card{
+    background:var(--cream); border:3px dashed var(--steel); border-radius:16px;
+    padding:12px; position:relative; box-shadow:var(--shadow-sm);
+    transition:transform .15s ease, box-shadow .15s ease; display:flex; flex-direction:column;
+  }
+  .card:hover{ transform:translateY(-4px) rotate(-0.3deg); box-shadow:6px 8px 0 var(--navy-deep); }
+  .card-img-wrap{ position:relative; border-radius:10px; overflow:hidden; border:2px solid var(--navy); aspect-ratio:4/3; background:var(--powder-pale); }
+  .card-img-wrap img{ width:100%; height:100%; object-fit:cover; }
+  .stamp{
+    position:absolute; top:8px; right:8px; background:var(--cream); border:2px solid var(--navy);
+    border-radius:50%; width:56px; height:56px; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; transform:rotate(9deg); font-size:10px; font-weight:800; text-align:center;
+    line-height:1.1; box-shadow:2px 2px 0 var(--navy-deep); padding:2px;
+  }
+  .stamp .flag{ font-size:16px; }
+  .card-body{ padding:12px 6px 4px; display:flex; flex-direction:column; gap:8px; flex:1; }
+  .card-title{ font-size:17px; line-height:1.25; }
+  .badge-row{ display:flex; flex-wrap:wrap; gap:6px; }
+  .badge{ font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px; background:var(--powder); color:var(--navy); }
+  .badge.type{ background:var(--mustard); color:var(--navy-deep); }
+  .diet-row{ display:flex; gap:6px; font-size:15px; }
+  .diet-row span{ opacity:0.9; }
+  .view-btn{
+    margin-top:auto; background:var(--navy); color:var(--cream); border:none; border-radius:10px;
+    padding:10px; font-weight:800; font-size:13px; letter-spacing:0.5px; text-transform:uppercase;
+  }
+  .view-btn:hover{ background:var(--coral); }
+  .load-more-wrap{ text-align:center; margin-top:34px; }
+
+  /* ---------- LOADING ---------- */
+  #loadingOverlay{
+    position:fixed; inset:0; background:var(--navy-deep); color:var(--cream); z-index:200;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
+  }
+  .load-spin{
+    width:64px; height:64px; border:6px solid var(--powder); border-top-color:var(--mustard);
+    border-radius:50%; animation:spinner 1s linear infinite;
+  }
+  @keyframes spinner{ to{ transform:rotate(360deg); } }
+  #loadingOverlay p{ font-family:'Arvo',serif; font-style:italic; }
+
+  /* ---------- MODAL ---------- */
+  .modal-overlay{
+    display:none; position:fixed; inset:0; background:rgba(10,23,40,0.75); z-index:150;
+    align-items:flex-start; justify-content:center; padding:30px 16px; overflow-y:auto;
+  }
+  .modal-overlay.open{ display:flex; }
+  .modal-card{
+    background:var(--cream); border:4px solid var(--navy); border-radius:18px; max-width:920px; width:100%;
+    box-shadow:8px 8px 0 var(--navy-deep); position:relative; animation:pop .18s ease;
+  }
+  @keyframes pop{ from{ transform:scale(0.96); opacity:0; } to{ transform:scale(1); opacity:1; } }
+  .modal-close{
+    position:absolute; top:14px; right:14px; background:var(--coral); color:var(--cream); border:2px solid var(--navy);
+    border-radius:50%; width:38px; height:38px; font-size:18px; font-weight:900; z-index:5;
+  }
+  .modal-hero{ position:relative; border-radius:14px 14px 0 0; overflow:hidden; max-height:340px; }
+  .modal-hero img{ width:100%; height:340px; object-fit:cover; }
+  .modal-hero-caption{
+    position:absolute; bottom:0; left:0; right:0; background:linear-gradient(0deg, rgba(10,23,40,0.92), transparent);
+    color:var(--cream); padding:40px 26px 16px;
+  }
+  .modal-hero-caption h2{ font-size:clamp(24px,4vw,34px); }
+  .modal-hero-caption .origin{ font-family:'Arvo',serif; font-style:italic; color:var(--mustard); font-size:14px; margin-top:4px; }
+  .modal-body{ padding:24px 26px 34px; display:grid; grid-template-columns:1fr; gap:26px; }
+  @media(min-width:760px){ .modal-body{ grid-template-columns: 1.05fr 1.4fr; } }
+  .m-section{ margin-bottom:22px; }
+  .m-section h3{
+    font-size:14px; text-transform:uppercase; letter-spacing:1.2px; color:var(--teal);
+    border-bottom:2px solid var(--powder); padding-bottom:6px; margin-bottom:10px;
+  }
+  .m-section p{ font-size:14px; line-height:1.6; margin:0; }
+  .serving-ctrl{ display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  .serving-ctrl button{
+    width:32px; height:32px; border-radius:50%; border:2px solid var(--navy); background:var(--powder);
+    font-weight:900; font-size:16px; line-height:1;
+  }
+  .serving-ctrl button:hover{ background:var(--mustard); }
+  .serving-ctrl .count{ font-family:'Arvo',serif; font-weight:700; min-width:110px; text-align:center; }
+  .ing-list{ list-style:none; margin:0; padding:0; }
+  .ing-list li{
+    display:flex; justify-content:space-between; gap:10px; padding:7px 4px; font-size:14px;
+    border-bottom:1px dashed var(--powder);
+  }
+  .ing-list li .qty{ font-weight:800; color:var(--navy); white-space:nowrap; }
+  .sub-list{ list-style:none; margin:0; padding:0; }
+  .sub-list li{ font-size:13.5px; padding:6px 0; border-bottom:1px dashed var(--powder); }
+  .sub-list b{ color:var(--coral); }
+  .steps{ list-style:none; margin:0; padding:0; counter-reset:step; }
+  .steps li{
+    counter-increment:step; position:relative; padding:10px 0 10px 40px; font-size:14.5px; line-height:1.6;
+    border-bottom:1px dashed var(--powder);
+  }
+  .steps li::before{
+    content:counter(step); position:absolute; left:0; top:8px; background:var(--navy); color:var(--cream);
+    width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:800;
+  }
+  .diet-badges{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+
+  footer{ text-align:center; padding:30px 20px 50px; font-size:12.5px; color:var(--steel); }
+  footer a{ text-decoration:underline; }
+
+  ::-webkit-scrollbar{ width:10px; }
+  ::-webkit-scrollbar-thumb{ background:var(--steel); border-radius:10px; }
+
+  @media(max-width:600px){
+    .hero-inner{ flex-direction:column; align-items:flex-start; }
+    .dropdown{ width:calc(100vw - 48px); }
+    .modal-hero, .modal-hero img{ height:220px; max-height:220px; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <svg class="compass" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="50" r="46" fill="none" stroke="#f2a33d" stroke-width="3"/>
+        <circle cx="50" cy="50" r="36" fill="none" stroke="#aed4e6" stroke-width="1.5"/>
+        <polygon points="50,12 58,50 50,88 42,50" fill="#e2593a"/>
+        <polygon points="12,50 50,42 88,50 50,58" fill="#aed4e6"/>
+        <circle cx="50" cy="50" r="5" fill="#fbf6ea"/>
+      </svg>
+      <div>
+        <h1 class="display hero-title">GLOBAL <span>EATS</span> ATLAS</h1>
+        <p class="hero-sub">A vintage-postcard passport through borscht pots, tagine ovens, wok fires &amp; grandmothers' kitchens from six continents — 200+ dishes, stamped &amp; ready to cook.</p>
+        <div class="hero-stats">
+          <div class="stat-chip"><b id="statCount">0</b> dishes plated</div>
+          <div class="stat-chip"><b id="statRegions">0</b> regions charted</div>
+          <div class="stat-chip"><b id="statIng">0</b> ingredients indexed</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="controls-wrap">
+    <div class="search-row">
+      <div class="search-box">
+        <span>🔎</span>
+        <input type="text" id="searchInput" placeholder="Search a dish, a country, or an ingredient (e.g. 'pierogi', 'Thai', 'saffron')...">
+      </div>
+      <div class="filter-toggle-group filter-panels">
+        <button class="ret-btn" id="btnType">Dish Type <span class="count" id="cntType" style="display:none">0</span></button>
+        <div class="dropdown" id="panelType"><h4>Dish Type</h4><div id="typeOptions"></div></div>
+
+        <button class="ret-btn" id="btnDiet">Diet <span class="count" id="cntDiet" style="display:none">0</span></button>
+        <div class="dropdown" id="panelDiet">
+          <h4>Dietary Filters</h4><div id="dietOptions"></div>
+          <p class="note-line">Estimated automatically from ingredient text — not a certified dietary or religious guarantee. Please verify for strict needs.</p>
+        </div>
+
+        <button class="ret-btn" id="btnIng">Ingredients <span class="count" id="cntIng" style="display:none">0</span></button>
+        <div class="dropdown" id="panelIng">
+          <h4>Filter by Ingredient</h4>
+          <input class="mini-search" id="ingMiniSearch" placeholder="type to narrow list...">
+          <div id="ingOptions"></div>
+        </div>
+
+        <button class="ret-btn accent" id="btnClear">Clear Filters</button>
+      </div>
+    </div>
+    <div class="active-chips" id="activeChips"></div>
+  </div>
+
+  <main class="grid-wrap">
+    <p class="result-line" id="resultLine">Loading the world's kitchens...</p>
+    <div class="grid" id="grid"></div>
+    <div class="load-more-wrap">
+      <button class="ret-btn" id="loadMoreBtn" style="display:none;">Show More Dishes ↓</button>
+    </div>
+  </main>
+
+  <footer>
+    Recipe data courtesy of <a href="https://www.themealdb.com" target="_blank" rel="noopener">TheMealDB</a>, enriched with a curated Eastern European &amp; Slavic collection. History notes are general educational context, not verbatim source text. Dietary tags are heuristic estimates only.
+  </footer>
+
+  <div id="loadingOverlay">
+    <div class="load-spin"></div>
+    <p id="loadingText">Stamping passports and fetching 200+ global dishes...</p>
+  </div>
+
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-card" id="modalCard"></div>
+  </div>
+
+<script>
+/* ============================================================
+   CONFIG & FALLBACK IMAGES
+   ============================================================ */
+const FALLBACK_IMG_1 = "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80";
+const FALLBACK_IMG_2 = "https://placehold.co/600x420/12233d/fbf6ea?text=Recipe+Photo";
+
+function imgFallback(img){
+  const step = img.getAttribute('data-fb') || '0';
+  if(step === '0'){
+    img.setAttribute('data-fb','1');
+    img.src = FALLBACK_IMG_1;
+  } else {
+    img.onerror = null;
+    img.src = FALLBACK_IMG_2;
+  }
+}
+window.imgFallback = imgFallback;
+
+function esc(str){
+  return String(str==null?'':str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ============================================================
+   AREA -> FLAG + HISTORY NOTES
+   ============================================================ */
+const AREA_META = {
+  "American":{flag:"🇺🇸", region:"North America", history:"American cuisine is a patchwork built from Indigenous staples, waves of European, African and Asian immigration, and a 20th-century diner culture that turned regional home cooking into national comfort food."},
+  "British":{flag:"🇬🇧", region:"Western Europe", history:"British cooking favours slow roasting, pies and puddings shaped by an agricultural calendar, with a long history of spice trade influence layering curries and chutneys onto a base of hearty, simple fare."},
+  "Canadian":{flag:"🇨🇦", region:"North America", history:"Canadian dishes blend French and British colonial roots with Indigenous ingredients like maple and wild game, plus strong regional identities from Quebec to the Maritimes."},
+  "Chinese":{flag:"🇨🇳", region:"East Asia", history:"Chinese cuisine spans millennia of regional schools — from Sichuan's numbing chilies to Cantonese steaming and dim sum — unified by wok technique, rice or noodle staples, and balance of flavour and texture."},
+  "Croatian":{flag:"🇭🇷", region:"Balkans / Slavic", history:"Croatian food sits at the meeting point of Mediterranean olive-oil cooking along the Adriatic coast and heartier Central European, Slavic stews and pastries inland."},
+  "Dutch":{flag:"🇳🇱", region:"Western Europe", history:"Dutch cuisine grew from farming and dairy traditions plus a seafaring trade history that brought Indonesian spices home, giving simple stews and breads an unexpected exotic edge."},
+  "Egyptian":{flag:"🇪🇬", region:"North Africa", history:"Egyptian food draws on one of the world's oldest agricultural civilisations along the Nile, favouring legumes like fava beans, flatbreads, and slow-cooked stews passed down for generations."},
+  "Filipino":{flag:"🇵🇭", region:"Southeast Asia", history:"Filipino cuisine layers Malay, Chinese, Spanish colonial and American influences into a distinctive sweet-sour-salty palate built around vinegar, soy sauce and adobo-style braising."},
+  "French":{flag:"🇫🇷", region:"Western Europe", history:"French cuisine formalised technique itself, from Escoffier's classical kitchen brigade to regional traditions in Provence, Normandy and Burgundy, prizing butter, wine reductions and precise knife work."},
+  "Greek":{flag:"🇬🇷", region:"Mediterranean", history:"Greek cooking is built on the ancient Mediterranean trinity of olive oil, wheat and wine, favouring grilled meats, fresh herbs, yoghurt and phyllo pastries shared across the Aegean."},
+  "Indian":{flag:"🇮🇳", region:"South Asia", history:"Indian cuisine reflects an enormous regional diversity of spice traditions, from Mughal-influenced northern curries and breads to South Indian rice, lentil and coconut-based cooking."},
+  "Irish":{flag:"🇮🇪", region:"Western Europe", history:"Irish food history centres on potatoes, dairy and slow-braised meats suited to a damp pastoral climate, with stews and soda breads reflecting frugal, resourceful farmhouse cooking."},
+  "Italian":{flag:"🇮🇹", region:"Mediterranean", history:"Italian cuisine is fiercely regional, from Northern risottos and butter to Southern tomato, olive oil and durum wheat pastas, tied together by an ethos of simple ingredients cooked well."},
+  "Jamaican":{flag:"🇯🇲", region:"Caribbean", history:"Jamaican cooking fuses West African, Indigenous Taíno, and colonial British and Indian influences, celebrated for scotch bonnet heat, allspice-driven jerk seasoning and slow smoking."},
+  "Japanese":{flag:"🇯🇵", region:"East Asia", history:"Japanese cuisine emphasises seasonality, precise knife technique and umami balance, from Buddhist-influenced vegetable cookery to the refined traditions of sushi and dashi-based broths."},
+  "Kenyan":{flag:"🇰🇪", region:"East Africa", history:"Kenyan food blends Bantu, Nilotic and coastal Swahili-Arab trading influences, built around maize staples like ugali, grilled meats (nyama choma), and slow-cooked stews."},
+  "Malaysian":{flag:"🇲🇾", region:"Southeast Asia", history:"Malaysian cuisine is a genuine melting pot of Malay, Chinese, Indian and Indigenous traditions, known for layered curries, satay grilling and complex sambal chili pastes."},
+  "Mexican":{flag:"🇲🇽", region:"Latin America", history:"Mexican cuisine descends from ancient Mesoamerican staples of corn, beans and chili, transformed by Spanish colonial ingredients like pork and dairy into today's iconic tacos, moles and salsas."},
+  "Moroccan":{flag:"🇲🇦", region:"North Africa / Middle Eastern", history:"Moroccan cooking layers Berber, Arab and Andalusian influences, prizing slow-simmered tagines, preserved lemons and warm spice blends like ras el hanout along ancient trade routes."},
+  "Polish":{flag:"🇵🇱", region:"Eastern Europe / Slavic", history:"Polish cuisine is rooted in hearty Slavic farmhouse cooking — cabbage, root vegetables, rye and pork — shaped by long winters and a strong tradition of pierogi, soups and preserved foods."},
+  "Portuguese":{flag:"🇵🇹", region:"Mediterranean", history:"Portuguese food reflects a seafaring Age of Discovery legacy, pairing Atlantic salt cod and grilled seafood with spices brought home from Africa, India and Brazil."},
+  "Russian":{flag:"🇷🇺", region:"Eastern Europe / Slavic", history:"Russian cuisine developed around preserving food through harsh winters — pickling, salting and fermenting — with rye bread, cabbage, beets and dumplings forming its enduring core."},
+  "Spanish":{flag:"🇪🇸", region:"Mediterranean", history:"Spanish cuisine varies dramatically by region, from Mediterranean seafood and rice dishes to inland cured meats, sharing a communal tapas culture and a deep love of olive oil and garlic."},
+  "Thai":{flag:"🇹🇭", region:"Southeast Asia", history:"Thai cooking balances sweet, sour, salty, bitter and spicy in nearly every dish, shaped by Chinese, Indian and Khmer trade influences layered over native herbs like lemongrass and galangal."},
+  "Tunisian":{flag:"🇹🇳", region:"North Africa", history:"Tunisian food carries Berber, Arab, Ottoman and French colonial threads, distinguished by its bold use of harissa chili paste, olive oil and North African-style couscous."},
+  "Turkish":{flag:"🇹🇷", region:"Middle Eastern", history:"Turkish cuisine inherits the vast culinary reach of the Ottoman court kitchens, blending Central Asian, Middle Eastern and Mediterranean traditions into kebabs, mezze and flaky pastries."},
+  "Vietnamese":{flag:"🇻🇳", region:"Southeast Asia", history:"Vietnamese cuisine favours fresh herbs, light broths and rice-based staples over heavy fats, shaped by Chinese technique in the north and French colonial touches like baguettes in the south."},
+  "Ukrainian":{flag:"🇺🇦", region:"Eastern Europe / Slavic", history:"Ukrainian cuisine centres on rich black-soil agriculture — beets, cabbage, wheat and dairy — giving rise to iconic dishes like borscht and varenyky shared across Slavic Eastern Europe."},
+  "Serbian":{flag:"🇷🇸", region:"Balkans / Slavic", history:"Serbian food blends Ottoman, Austro-Hungarian and Slavic farmhouse traditions, built around grilled meats, slow-cooked stews, and hospitality-driven shared platters."},
+  "Georgian":{flag:"🇬🇪", region:"Caucasus / Eastern Europe", history:"Georgian cuisine sits at a Silk Road crossroads, famed for walnut sauces, cheese-filled breads and a winemaking tradition dating back thousands of years."},
+  "Hungarian":{flag:"🇭🇺", region:"Eastern Europe", history:"Hungarian cooking is defined by paprika, brought via Ottoman trade routes, layered onto Central European stewing traditions to create goulash and rich, slow-braised dishes."},
+  "Czech":{flag:"🇨🇿", region:"Eastern Europe / Slavic", history:"Czech cuisine leans on hearty Central European staples — dumplings, roasted pork and braised cabbage — built to pair with the country's deep brewing tradition."},
+  "Slovak":{flag:"🇸🇰", region:"Eastern Europe / Slavic", history:"Slovak food shares Central European roots with its neighbours, favouring potatoes, sheep's cheese and cabbage in mountain-hearty, warming dishes."},
+  "Bulgarian":{flag:"🇧🇬", region:"Balkans / Slavic", history:"Bulgarian cuisine blends Slavic, Ottoman and Mediterranean influences, celebrated for yoghurt, slow-simmered bean stews and grilled minced-meat dishes."},
+  "Unknown":{flag:"🌍", region:"Global", history:"This dish's precise origin is loosely documented, but it reflects a broader global tradition of resourceful, flavour-first home cooking."}
+};
+function metaFor(area){ return AREA_META[area] || AREA_META["Unknown"]; }
+
+/* ============================================================
+   SUBSTITUTION DICTIONARY
+   ============================================================ */
+const SUBS = [
+  ["buttermilk","1 cup milk + 1 tbsp lemon juice or vinegar, rested 5 min"],
+  ["heavy cream","whole milk simmered with a little extra butter"],
+  ["sour cream","plain full-fat yoghurt"],
+  ["fish sauce","soy sauce mixed with a pinch of salt (omit for pescatarian-free needs)"],
+  ["oyster sauce","hoisin sauce thinned with a little soy sauce"],
+  ["tamarind","lime juice mixed with a touch of brown sugar"],
+  ["saffron","turmeric with a pinch of paprika for colour (flavour differs)"],
+  ["white wine","chicken or vegetable stock with a splash of white vinegar"],
+  ["red wine","beef stock with a splash of balsamic vinegar"],
+  ["sherry","apple juice with a splash of vinegar"],
+  ["mirin","rice vinegar mixed with a little sugar"],
+  ["rice vinegar","apple cider vinegar diluted with a touch of water"],
+  ["tahini","smooth peanut butter or sunflower seed butter"],
+  ["miso","soy sauce with a touch of tahini for body"],
+  ["gochujang","chili paste mixed with a little brown sugar and soy sauce"],
+  ["harissa","chili paste blended with cumin and a touch of olive oil"],
+  ["cardamom","equal parts cinnamon and nutmeg"],
+  ["star anise","a pinch of fennel seed plus a clove"],
+  ["dill","tarragon or fennel fronds"],
+  ["feta","crumbled goat cheese"],
+  ["ricotta","cottage cheese, blended smooth"],
+  ["mascarpone","cream cheese softened with a little cream"],
+  ["parmesan","aged pecorino or nutritional yeast for a vegan option"],
+  ["mozzarella","provolone or a mild white cheddar"],
+  ["pancetta","smoked bacon"],
+  ["chorizo","smoked paprika-seasoned sausage of any kind"],
+  ["prosciutto","thinly sliced smoked ham"],
+  ["ghee","clarified butter, or neutral oil for a dairy-free swap"],
+  ["coconut milk","dairy milk simmered with a little coconut extract, or cashew cream"],
+  ["plantain","under-ripe banana"],
+  ["masa harina","fine cornmeal soaked briefly in water"],
+  ["phyllo","thin puff pastry sheets, layered and brushed with butter"],
+  ["puff pastry","phyllo dough layered with extra melted butter"],
+  ["self-raising flour","plain flour + 1 tsp baking powder + pinch of salt per cup"],
+  ["cornflour","cornstarch (same product, different regional name)"],
+  ["cornstarch","potato starch or arrowroot"],
+  ["gelatine","agar-agar (use about half the quantity) for a vegetarian set"],
+  ["gelatin","agar-agar (use about half the quantity) for a vegetarian set"],
+  ["egg","1 tbsp ground flaxseed + 3 tbsp water, rested 5 min, per egg"],
+  ["honey","maple syrup or agave syrup for a vegan option"],
+  ["butter","neutral coconut oil or plant margarine for a dairy-free option"],
+  ["milk","oat milk or almond milk for a dairy-free option"],
+  ["cream cheese","blended silken tofu with a squeeze of lemon"],
+  ["anchovy","a dash of soy sauce or a pinch of extra salt"],
+  ["worcestershire","soy sauce with a dash of vinegar and a pinch of sugar"],
+  ["breadcrumbs","crushed gluten-free crackers or rolled oats"],
+  ["pasta","rice noodles or a gluten-free pasta blend"],
+  ["soy sauce","tamari for a gluten-free option, or coconut aminos"]
+];
+function getSubstitutions(ingredients){
+  const text = ingredients.map(i=>i.name.toLowerCase());
+  const out = [];
+  const seen = new Set();
+  text.forEach(name=>{
+    for(const [key,sub] of SUBS){
+      if(name.includes(key) && !seen.has(key)){
+        seen.add(key);
+        out.push({ingredient:name, sub});
+        break;
+      }
+    }
+  });
+  return out.slice(0,7);
+}
+
+/* ============================================================
+   DISH TYPE CLASSIFIER
+   ============================================================ */
+function classifyDishType(category, name){
+  const n=(name||'').toLowerCase(), c=(category||'').toLowerCase();
+  if(/soup|stew|broth|chowder|borscht|ramen/.test(n)) return 'Soup';
+  if(c==='dessert') return 'Dessert';
+  if(/salad/.test(n)) return 'Salad';
+  if(c==='starter'||/dip|bruschetta|appetizer/.test(n)) return 'Appetizer';
+  if(c==='side') return 'Side Dish';
+  return 'Main Course';
+}
+
+/* ============================================================
+   DIET HEURISTICS
+   ============================================================ */
+const MEAT_KEYS=['beef','chicken','pork','lamb','veal','bacon','sausage','turkey','duck','fish','shrimp','prawn','crab','squid','octopus','mussel','clam','oyster','anchovy','tuna','salmon','cod','ham','mutton','goat meat','rabbit','venison','chorizo','pancetta','prosciutto'];
+const DAIRY_KEYS=['milk','cheese','butter','cream','yoghurt','yogurt','ghee'];
+const GLUTEN_KEYS=['flour','wheat','bread','pasta','noodle','barley','rye','breadcrumb','beer','pastry','cracker','couscous'];
+const NONHALAL_KEYS=['pork','bacon','ham','wine','beer','rum','sherry','brandy','liqueur','vodka','whisky','whiskey','lard','gelatin','gelatine','prosciutto','pancetta'];
+
+function computeDiet(ingredients){
+  const text = ingredients.map(i=>i.name.toLowerCase()).join(' | ');
+  const has = arr => arr.some(k=>text.includes(k));
+  const vegetarian = !has(MEAT_KEYS);
+  const vegan = vegetarian && !has(DAIRY_KEYS) && !text.includes('egg') && !text.includes('honey');
+  const glutenFree = !has(GLUTEN_KEYS);
+  const dairyFree = !has(DAIRY_KEYS);
+  const halal = !has(NONHALAL_KEYS);
+  return {vegetarian, vegan, glutenFree, dairyFree, halal};
+}
+const DIET_ICON = {vegetarian:'🥕', vegan:'🌱', glutenFree:'🌾', dairyFree:'🚫🥛', halal:'☪️'};
+const DIET_LABEL = {vegetarian:'Vegetarian', vegan:'Vegan', glutenFree:'Gluten-Free', dairyFree:'Dairy-Free', halal:'Halal'};
+
+/* ============================================================
+   MEASURE PARSING & METRIC SCALING
+   ============================================================ */
+const FRACTIONS = {'¼':0.25,'½':0.5,'¾':0.75,'⅓':1/3,'⅔':2/3,'⅛':0.125,'⅜':0.375,'⅝':0.625,'⅞':0.875};
+const UNIT_CONV = {
+  'cup':{u:'ml',f:240},'cups':{u:'ml',f:240},
+  'tbsp':{u:'ml',f:15},'tablespoon':{u:'ml',f:15},'tablespoons':{u:'ml',f:15},
+  'oz':{u:'g',f:28.35},'ounce':{u:'g',f:28.35},'ounces':{u:'g',f:28.35},
+  'lb':{u:'g',f:453.6},'lbs':{u:'g',f:453.6},'pound':{u:'g',f:453.6},'pounds':{u:'g',f:453.6},
+  'pint':{u:'ml',f:473},'pints':{u:'ml',f:473},
+  'quart':{u:'ml',f:946},'quarts':{u:'ml',f:946},
+  'gallon':{u:'ml',f:3785},
+  'stick':{u:'g',f:113},'sticks':{u:'g',f:113},
+  'kg':{u:'g',f:1000},'l':{u:'ml',f:1000},'litre':{u:'ml',f:1000},'liter':{u:'ml',f:1000}
+};
+function parseLeadingNumber(str){
+  str = str.trim();
+  const fracChar = Object.keys(FRACTIONS).find(f=>str.startsWith(f));
+  let mixedMatch = str.match(/^(\d+)\s+([¼½¾⅓⅔⅛⅜⅝⅞])/);
+  if(mixedMatch){
+    return {value: parseInt(mixedMatch[1]) + FRACTIONS[mixedMatch[2]], rest: str.slice(mixedMatch[0].length).trim()};
+  }
+  let mixedFrac = str.match(/^(\d+)\s+(\d+)\/(\d+)/);
+  if(mixedFrac){
+    return {value: parseInt(mixedFrac[1]) + (parseInt(mixedFrac[2])/parseInt(mixedFrac[3])), rest: str.slice(mixedFrac[0].length).trim()};
+  }
+  let simpleFrac = str.match(/^(\d+)\/(\d+)/);
+  if(simpleFrac){
+    return {value: parseInt(simpleFrac[1])/parseInt(simpleFrac[2]), rest: str.slice(simpleFrac[0].length).trim()};
+  }
+  if(fracChar){
+    return {value: FRACTIONS[fracChar], rest: str.slice(fracChar.length).trim()};
+  }
+  let num = str.match(/^(\d*\.?\d+)/);
+  if(num){
+    return {value: parseFloat(num[1]), rest: str.slice(num[0].length).trim()};
+  }
+  return {value: null, rest: str};
+}
+function scaleMeasure(measure, factor){
+  if(!measure || !measure.trim()) return measure;
+  const {value, rest} = parseLeadingNumber(measure);
+  if(value===null) return measure; // "to taste" etc — leave untouched
+  const scaledRaw = value * factor;
+  // detect unit word at start of rest
+  const restLower = rest.toLowerCase();
+  const unitWord = Object.keys(UNIT_CONV).find(u => restLower === u || restLower.startsWith(u+' ') || restLower.startsWith(u+','));
+  if(unitWord){
+    const conv = UNIT_CONV[unitWord];
+    const converted = scaledRaw * conv.f;
+    const rounded = conv.u==='g' ? Math.round(converted/5)*5 : Math.round(converted/5)*5;
+    const remainder = rest.slice(unitWord.length).trim();
+    return `${rounded}${conv.u}${remainder ? ' '+remainder : ''}`;
+  }
+  // tsp stays tsp (already an accepted metric-ish unit), just scale number
+  let displayVal;
+  if(scaledRaw < 10 && scaledRaw % 1 !== 0){
+    displayVal = Math.round(scaledRaw*4)/4; // nearest quarter for small counts
+    if(displayVal % 1 === 0) displayVal = displayVal.toFixed(0);
+  } else {
+    displayVal = Math.round(scaledRaw);
+  }
+  return `${displayVal} ${rest}`.trim();
+}
+
+/* ============================================================
+   CURATED SLAVIC / EASTERN EUROPEAN LOCAL DATA
+   ============================================================ */
+const SLAVIC_DATA = [
+  {id:'local-1', name:'Classic Ukrainian Borscht', area:'Ukrainian', category:'Soup',
+   image:'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80',
+   ingredients:[
+     {name:'Beetroot', measure:'3 medium'},{name:'Beef', measure:'400 g'},{name:'Cabbage', measure:'200 g shredded'},
+     {name:'Potato', measure:'2 medium'},{name:'Carrot', measure:'1 large'},{name:'Onion', measure:'1 large'},
+     {name:'Tomato Paste', measure:'2 tbsp'},{name:'Garlic', measure:'3 cloves'},{name:'Sour Cream', measure:'100 ml, to serve'},
+     {name:'Dill', measure:'1 small bunch'},{name:'Bay Leaf', measure:'2'},{name:'Beef Stock', measure:'1.5 l'}
+   ],
+   instructions:[
+     'Simmer beef in stock with a bay leaf for 45 minutes until tender, then remove and shred.',
+     'Sauté grated beetroot, carrot and onion in a little oil until softened.',
+     'Stir in tomato paste and cook for 2 minutes to deepen the colour.',
+     'Add the beetroot mixture, cubed potato and shredded beef back into the stock.',
+     'Simmer for 20 minutes, then add shredded cabbage and garlic and cook a further 10 minutes.',
+     'Season with salt and pepper, ladle into bowls, and top with sour cream and fresh dill.'
+   ]},
+  {id:'local-2', name:'Polish Pierogi Ruskie', area:'Polish', category:'Main Course',
+   image:'https://images.unsplash.com/photo-1585238342024-78d387f4a707?auto=format&fit=crop&w=800&q=80',
+   ingredients:[
+     {name:'Flour', measure:'500 g'},{name:'Egg', measure:'1'},{name:'Water', measure:'200 ml, warm'},
+     {name:'Potato', measure:'500 g, boiled'},{name:'Farmers Cheese', measure:'250 g'},{name:'Onion', measure:'2, finely diced'},
+     {name:'Butter', measure:'50 g'},{name:'Salt', measure:'1 tsp'}
+   ],
+   instructions:[
+     'Knead flour, egg, warm water and salt into a smooth dough; rest for 20 minutes.',
+     'Mash boiled potato with farmers cheese and half the sautéed onion; season well.',
+     'Roll dough thin and cut into circles using a glass or cutter.',
+     'Spoon filling onto each circle, fold and pinch edges firmly to seal.',
+     'Boil pierogi in salted water until they float, about 3-4 minutes.',
+     'Pan-fry in butter with remaining onion until golden before serving.'
+   ]},
+  {id:'local-3', name:'Russian Beef Pelmeni', area:'Russian', category:'Main Course',
+   image:'https://images.unsplash.com/photo-1625944230945-1b7dd3b949ab?auto=format&fit=crop&w=800&q=80',
+   ingredients:[
+     {name:'Flour', measure:'400 g'},{name:'Egg', measure:'1'},{name:'Water', measure:'150 ml'},
+     {name:'Beef Mince', measure:'300 g'},{name:'Onion', measure:'1, grated'},{name:'Garlic', measure:'2 cloves'},
+     {name:'Black Pepper', measure:'1 tsp'},{name:'Sour Cream', measure:'100 ml, to serve'}
+   ],
+   instructions:[
+     'Mix flour, egg and water into a firm dough; rest covered for 30 minutes.',
+     'Combine beef mince, grated onion, garlic and black pepper for the filling.',
+     'Roll dough thin, cut circles, and place a small spoon of filling on each.',
+     'Fold into half-moons and pinch the two corners together to form the classic pelmeni shape.',
+     'Boil in salted water for 6-8 minutes until they float and beef is cooked through.',
+     'Serve hot with sour cream and a scatter of black pepper.'
+   ]},
+  {id:'local-4', name:'Ukrainian Holubtsi (Cabbage Rolls)', area:'Ukrainian', category:'Main Course',
+   image:'https://images.unsplash.com/photo-1606850780554-b55ea4dd0b70?auto=format&fit=crop&w=800&q=80',
+   ingredients:[
+     {name:'Cabbage', measure:'1 large head'},{name:'Rice', measure:'150 g'},{name:'Beef Mince', measure:'300 g'},
+     {name:'Onion', measure:'1'},{name:'Carrot', measure:'1'},{name:'Tomato Sauce', measure:'400 ml'},{name:'Paprika', measure:'1 tsp'}
+   ],
+   instructions:[
+     'Blanch whole cabbage leaves in boiling water until pliable.',
+     'Mix par-cooked rice, beef mince, grated onion and carrot with paprika and salt.',
+     'Spoon filling onto each leaf and roll tightly, tucking in the sides.',
+     'Arrange rolls seam-side down in a pot and cover with tomato sauce.',
+     'Simmer gently for 45 minutes until the cabbage is tender and rice fully cooked.',
+     'Rest for 10 minutes before serving with extra sauce spooned over.'
+   ]},
+  {id:'local-5', name:'Polish Bigos (Hunter\\'s Stew)', area:'Polish', category:'Main Course',
+   image:'https://images.unsplash.com/photo-1608835291093-394b0c943a75?auto=format&fit=crop&w=800&q=80',
+   ingredients:[
+     {name:'Sauerkraut', measure:'400 g'},{name:'Cabbage', measure:'300 g, shredded'},{name:'Pork Shoulder', measure:'300 g'},
+     {name:'Smoked Sausage', measure:'200 g'},{name:'Dried Mushrooms', measure:'20 g'},{name:'Onion', measure:'1'},
+     {name:'Prunes', measure:'8'},{name:'Bay Leaf', measure:'2'},{name:'Paprika', measure:'1 tbsp'}
+   ],
+   instructions:[
+     'Soak dried mushrooms in warm water for 20 minutes, then chop.',
+     'Brown cubed pork shoulder and sliced sausage in a large pot.',
+     'Add onion, sauerkraut, cabbage, mushrooms and their soaking liquid.',
+     'Stir in paprika, bay leaf and prunes, then cover and simmer for 1.5 hours, stirring occasionally.',
+     'Uncover for the final 20 minutes to reduce and thicken the stew.',
+     'Rest overnight if possible for deeper flavour, then reheat gently to serve.'
+   ]},
+  {id:'local-6', name:'Russian Medovik Honey Cake', area:'Russian', category:'Dessert',
+   image:'https://images.unsplash.com/photo-1587314168485-3236d6710814?auto=format&fit=crop&w=800&q=80',
+   ingredients:[
+     {name:'Flour', measure:'500 g'},{name:'Honey', measure:'150 g'},{name:'Butter', measure:'100 g'},
+     {name:'Sugar', measure:'150 g'},{name:'Egg', measure:'3'},{name:'Baking Soda', measure:'1 tsp'},
+     {name:'Sour Cream', measure:'600 ml'},{name:'Condensed Milk', measure:'100 ml'}
+   ],
+   instructions:[
+     'Warm honey, sugar and butter together until melted and combined.',
+     'Whisk in eggs off the heat, then baking soda, and fold in flour to form a soft dough.',
+     'Divide into 8 portions, roll thin and bake each layer at 180°C for 4-5 minutes until golden.',
+     'Whip sour cream with condensed milk until smooth and slightly thickened.',
+     'Layer cooled cake rounds with cream between each, stacking evenly.',
+     'Cover cake fully with remaining cream, crumble a spare layer over the top, and chill overnight.'
+   ]},
+  {id:'local-7', name:'Croatian Peka-Style Chicken & Potatoes', area:'Croatian', category:'Main Course',
+   image:'https://images.unsplash.com/photo-1598515213692-5f652d5b7cf5?auto=format&fit=crop&w=800&q=80',
+   ingredients:[
+     {name:'Chicken Thighs', measure:'800 g'},{name:'Potato', measure:'600 g'},{name:'Onion', measure:'2'},
+     {name:'Garlic', measure:'4 cloves'},{name:'Olive Oil', measure:'60 ml'},{name:'Rosemary', measure:'2 sprigs'},{name:'White Wine', measure:'150 ml'}
+   ],
+   instructions:[
+     'Toss chicken and quartered potatoes with olive oil, garlic and rosemary.',
+     'Arrange in a heavy roasting dish with sliced onion scattered through.',
+     'Pour over white wine and cover tightly to mimic a traditional peka dome.',
+     'Roast at 200°C for 50 minutes covered, then uncover for 20 minutes to crisp the skin.',
+     'Baste occasionally with pan juices during the final uncovered roast.',
+     'Rest for 5 minutes before serving straight from the roasting dish.'
+   ]},
+  {id:'local-8', name:'Serbian Ćevapi with Ajvar', area:'Serbian', category:'Main Course',
+   image:'https://images.unsplash.com/photo-1626082927389-6a97f2f5b6c0?auto=format&fit=crop&w=800&q=80',
+   ingredients:[
+     {name:'Beef Mince', measure:'400 g'},{name:'Lamb Mince', measure:'200 g'},{name:'Garlic', measure:'3 cloves'},
+     {name:'Baking Soda', measure:'0.5 tsp'},{name:'Paprika', measure:'1 tsp'},{name:'Flatbread', measure:'4 pieces'},{name:'Ajvar (Roasted Pepper Relish)', measure:'150 g'}
+   ],
+   instructions:[
+     'Combine beef and lamb mince with crushed garlic, paprika and baking soda.',
+     'Knead the mixture firmly for several minutes to develop a springy texture.',
+     'Shape into small finger-length sausages and rest chilled for at least 1 hour.',
+     'Grill ćevapi over high heat, turning often, until charred and cooked through.',
+     'Warm flatbreads on the grill for the last minute of cooking.',
+     'Serve bundled in flatbread with a generous spoon of ajvar and chopped raw onion.'
+   ]},
+  {id:'local-9', name:'Czech Svíčková (Marinated Beef in Cream Sauce)', area:'Czech', category:'Main Course',
+   image:'https://images.unsplash.com/photo-1580959375944-abd7e991f971?auto=format&fit=crop&w=800&q=80',
+   ingredients:[
+     {name:'Beef Sirloin', measure:'800 g'},{name:'Carrot', measure:'3'},{name:'Celery Root', measure:'150 g'},
+     {name:'Onion', measure:'2'},{name:'Bacon', measure:'100 g'},{name:'Cream', measure:'250 ml'},{name:'Bay Leaf', measure:'3'},{name:'Allspice', measure:'1 tsp'}
+   ],
+   instructions:[
+     'Lard the beef with strips of bacon, then sear on all sides until browned.',
+     'Add chopped root vegetables, bay leaf and allspice to the pot with a splash of stock.',
+     'Cover and braise gently for 2 hours until the beef is fork-tender.',
+     'Remove beef and blend the braising vegetables with cream until smooth.',
+     'Return the sauce to a gentle simmer, adjusting seasoning to taste.',
+     'Slice the beef and serve blanketed in sauce with bread dumplings.'
+   ]},
+  {id:'local-10', name:'Hungarian Beef Goulash', area:'Hungarian', category:'Soup',
+   image:'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80',
+   ingredients:[
+     {name:'Beef Chuck', measure:'700 g'},{name:'Onion', measure:'2 large'},{name:'Paprika', measure:'2 tbsp'},
+     {name:'Caraway Seed', measure:'1 tsp'},{name:'Tomato', measure:'2'},{name:'Bell Pepper', measure:'1'},{name:'Potato', measure:'2'},{name:'Beef Stock', measure:'1.2 l'}
+   ],
+   instructions:[
+     'Sauté onions slowly until deeply golden, then stir in paprika off the heat to avoid bitterness.',
+     'Add cubed beef and brown well on all sides.',
+     'Stir in caraway, chopped tomato and bell pepper, then pour in stock.',
+     'Cover and simmer gently for 1.5 hours until beef is tender.',
+     'Add cubed potato and simmer a further 20 minutes until cooked through.',
+     'Season to taste and serve steaming hot with crusty bread.'
+   ]},
+  {id:'local-11', name:'Georgian Khachapuri (Cheese Bread)', area:'Georgian', category:'Side Dish',
+   image:'https://images.unsplash.com/photo-1619894991209-9f9694be045a?auto=format&fit=crop&w=800&q=80',
+   ingredients:[
+     {name:'Flour', measure:'500 g'},{name:'Yeast', measure:'7 g'},{name:'Yoghurt', measure:'200 ml'},
+     {name:'Egg', measure:'2'},{name:'Mozzarella', measure:'300 g'},{name:'Feta', measure:'200 g'},{name:'Butter', measure:'40 g'}
+   ],
+   instructions:[
+     'Combine flour, yeast, yoghurt and one egg into a soft dough; prove for 1 hour.',
+     'Divide dough and shape each piece into a boat with raised, pinched edges.',
+     'Fill with a mix of mozzarella and crumbled feta.',
+     'Bake at 220°C for 12-15 minutes until the crust is golden.',
+     'Crack a whole egg into the molten centre and return to the oven for 2 minutes.',
+     'Top with a knob of butter and swirl the egg through the cheese just before serving.'
+   ]},
+  {id:'local-12', name:'Bulgarian Shopska Salad', area:'Bulgarian', category:'Salad',
+   image:'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=80',
+   ingredients:[
+     {name:'Tomato', measure:'4 large'},{name:'Cucumber', measure:'2'},{name:'Bell Pepper', measure:'1'},
+     {name:'Red Onion', measure:'1'},{name:'Feta', measure:'150 g, grated'},{name:'Parsley', measure:'1 small bunch'},{name:'Olive Oil', measure:'30 ml'}
+   ],
+   instructions:[
+     'Dice tomato, cucumber, bell pepper and red onion into even small cubes.',
+     'Toss the vegetables gently together in a wide serving bowl.',
+     'Drizzle with olive oil and a light seasoning of salt.',
+     'Grate a generous snowy layer of feta over the entire salad.',
+     'Scatter chopped parsley on top just before serving.',
+     'Serve immediately at room temperature as a refreshing starter.'
+   ]},
+  {id:'local-13', name:'Slovak Bryndzové Halušky (Potato Dumplings)', area:'Slovak', category:'Main Course',
+   image:'https://images.unsplash.com/photo-1621996346565-e3dbc353d2e5?auto=format&fit=crop&w=800&q=80',
+   ingredients:[
+     {name:'Potato', measure:'800 g, grated'},{name:'Flour', measure:'250 g'},{name:'Egg', measure:'1'},
+     {name:'Sheep Cheese (Bryndza)', measure:'200 g'},{name:'Bacon', measure:'100 g'},{name:'Onion', measure:'1'}
+   ],
+   instructions:[
+     'Mix grated potato with flour, egg and a pinch of salt into a thick batter.',
+     'Push small pieces of the batter through a colander directly into boiling water.',
+     'Cook dumplings for 3-4 minutes until they float, then drain well.',
+     'Fry bacon and onion until crisp and fragrant.',
+     'Toss hot dumplings with crumbled sheep cheese until it melts through.',
+     'Top generously with the crispy bacon and onion before serving.'
+   ]},
+  {id:'local-14', name:'Ukrainian Varenyky with Cherries', area:'Ukrainian', category:'Dessert',
+   image:'https://images.unsplash.com/photo-1541599468348-e96984315921?auto=format&fit=crop&w=800&q=80',
+   ingredients:[
+     {name:'Flour', measure:'400 g'},{name:'Egg', measure:'1'},{name:'Water', measure:'150 ml'},
+     {name:'Cherries (pitted)', measure:'400 g'},{name:'Sugar', measure:'80 g'},{name:'Sour Cream', measure:'100 ml, to serve'}
+   ],
+   instructions:[
+     'Knead flour, egg and water into a soft, smooth dough; rest for 20 minutes.',
+     'Toss pitted cherries with sugar and let macerate for 15 minutes.',
+     'Roll dough thin and cut into circles.',
+     'Fill each circle with a spoon of sweetened cherries, then fold and seal tightly.',
+     'Boil in gently simmering water until the dumplings float, about 3 minutes.',
+     'Serve warm with a generous dollop of sour cream and any extra cherry syrup.'
+   ]},
+  {id:'local-15', name:'Russian Blini with Caviar & Sour Cream', area:'Russian', category:'Appetizer',
+   image:'https://images.unsplash.com/photo-1615937722923-67f6deaf2cc9?auto=format&fit=crop&w=800&q=80',
+   ingredients:[
+     {name:'Flour', measure:'200 g'},{name:'Milk', measure:'400 ml'},{name:'Egg', measure:'2'},
+     {name:'Butter', measure:'30 g, melted'},{name:'Sour Cream', measure:'150 ml'},{name:'Caviar or Roe', measure:'50 g'}
+   ],
+   instructions:[
+     'Whisk flour, milk, eggs and melted butter into a smooth, thin batter.',
+     'Rest the batter for 20 minutes at room temperature.',
+     'Ladle small rounds onto a hot, lightly greased pan.',
+     'Cook until bubbles form and edges lift, then flip briefly to finish.',
+     'Stack cooked blini and keep warm under a clean cloth.',
+     'Serve topped with a spoon of sour cream and a small mound of roe.'
+   ]},
+  {id:'local-16', name:'Polish Żurek (Sour Rye Soup)', area:'Polish', category:'Soup',
+   image:'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
+   ingredients:[
+     {name:'Rye Sourdough Starter', measure:'250 ml'},{name:'Sausage', measure:'250 g'},{name:'Potato', measure:'3'},
+     {name:'Egg', measure:'4, hard-boiled'},{name:'Garlic', measure:'3 cloves'},{name:'Marjoram', measure:'1 tsp'},{name:'Bacon', measure:'100 g'}
+   ],
+   instructions:[
+     'Simmer diced potato and sliced sausage in stock until nearly tender.',
+     'Fry bacon and garlic until fragrant, then stir into the pot.',
+     'Add the sour rye starter and marjoram, stirring well to combine.',
+     'Simmer gently for 15 minutes, taking care not to boil hard once the starter is added.',
+     'Season with salt and pepper to balance the tang.',
+     'Ladle into bowls and top each with a halved hard-boiled egg.'
+   ]}
+];
+
+/* Normalize local dataset into the shared schema */
+function normalizeLocal(d){
+  const ingredients = d.ingredients;
+  const dishType = classifyDishType(d.category, d.name);
+  const diet = computeDiet(ingredients);
+  const meta = metaFor(d.area);
+  return {
+    id: d.id, name: d.name, image: d.image, area: d.area, category: d.category,
+    dishType, ingredients, instructions: d.instructions.map((s,i)=>s),
+    diet, history: meta.history, region: meta.region, flag: meta.flag,
+    substitutions: getSubstitutions(ingredients), source:'local'
+  };
+}
+
+/* ============================================================
+   API MEAL NORMALIZATION
+   ============================================================ */
+function normalizeApiMeal(m){
+  const ingredients = [];
+  for(let i=1;i<=20;i++){
+    const name = m['strIngredient'+i];
+    const measure = m['strMeasure'+i];
+    if(name && name.trim()){
+      ingredients.push({name:name.trim(), measure:(measure||'').trim() || '1 piece'});
+    }
+  }
+  const dishType = classifyDishType(m.strCategory, m.strMeal);
+  const diet = computeDiet(ingredients);
+  const meta = metaFor(m.strArea);
+  const instructions = (m.strInstructions||'')
+    .split(/\r?\n|(?<=\.)\s+(?=[A-Z])/)
+    .map(s=>s.trim())
+    .filter(s=>s.length>3);
+  return {
+    id:'api-'+m.idMeal, name:m.strMeal, image:m.strMealThumb, area:m.strArea||'Unknown',
+    category:m.strCategory||'Miscellaneous', dishType, ingredients,
+    instructions: instructions.length ? instructions : ['Full step-by-step instructions were not provided for this dish — check the linked source for details.'],
+    diet, history: meta.history, region: meta.region, flag: meta.flag,
+    substitutions: getSubstitutions(ingredients), source:'api'
+  };
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let MASTER = [];
+let FILTERED = [];
+let renderCount = 0;
+const PAGE_SIZE = 30;
+let selectedTypes = new Set();
+let selectedDiets = new Set();
+let selectedIngredients = new Set();
+let searchTerm = '';
+
+/* ============================================================
+   DATA LOADING
+   ============================================================ */
+async function loadAllRecipes(){
+  const letters = 'abcdefghijklmnopqrstuvwxyz'.split('');
+  const loadingText = document.getElementById('loadingText');
+  const results = await Promise.allSettled(letters.map(l =>
+    fetch(`https://www.themealdb.com/api/json/v1/1/search.php?f=${l}`)
+      .then(r=>r.json())
+      .catch(()=>({meals:null}))
+  ));
+  const seen = new Set();
+  const apiRecipes = [];
+  results.forEach(res=>{
+    if(res.status==='fulfilled' && res.value && res.value.meals){
+      res.value.meals.forEach(m=>{
+        if(!seen.has(m.idMeal)){
+          seen.add(m.idMeal);
+          apiRecipes.push(normalizeApiMeal(m));
+        }
+      });
+    }
+  });
+  loadingText.textContent = `Fetched ${apiRecipes.length} dishes from the world atlas — adding Slavic archive...`;
+  const localRecipes = SLAVIC_DATA.map(normalizeLocal);
+  MASTER = [...apiRecipes, ...localRecipes];
+
+  if(MASTER.length < 200){
+    console.warn('Fewer than 200 dishes loaded — network may have limited results.');
+  }
+  buildFilterPanels();
+  updateStats();
+  applyFilters();
+  document.getElementById('loadingOverlay').style.display='none';
+}
+
+function updateStats(){
+  document.getElementById('statCount').textContent = MASTER.length;
+  const regions = new Set(MASTER.map(r=>r.area));
+  document.getElementById('statRegions').textContent = regions.size;
+  const ings = new Set();
+  MASTER.forEach(r=>r.ingredients.forEach(i=>ings.add(i.name.toLowerCase())));
+  document.getElementById('statIng').textContent = ings.size;
+}
+
+/* ============================================================
+   FILTER PANEL BUILD
+   ============================================================ */
+const DISH_TYPES = ['Soup','Main Course','Dessert','Salad','Appetizer','Side Dish'];
+const DIET_KEYS = ['vegetarian','vegan','glutenFree','dairyFree','halal'];
+
+function buildFilterPanels(){
+  const typeBox = document.getElementById('typeOptions');
+  typeBox.innerHTML = DISH_TYPES.map(t=>`
+    <label><input type="checkbox" data-type="${esc(t)}"> ${esc(t)}</label>
+  `).join('');
+  typeBox.querySelectorAll('input').forEach(cb=>{
+    cb.addEventListener('change', e=>{
+      const v = e.target.getAttribute('data-type');
+      e.target.checked ? selectedTypes.add(v) : selectedTypes.delete(v);
+      applyFilters(); renderChips(); updateFilterCounts();
+    });
+  });
+
+  const dietBox = document.getElementById('dietOptions');
+  dietBox.innerHTML = DIET_KEYS.map(k=>`
+    <label><input type="checkbox" data-diet="${k}"> ${DIET_ICON[k]} ${DIET_LABEL[k]}</label>
+  `).join('');
+  dietBox.querySelectorAll('input').forEach(cb=>{
+    cb.addEventListener('change', e=>{
+      const v = e.target.getAttribute('data-diet');
+      e.target.checked ? selectedDiets.add(v) : selectedDiets.delete(v);
+      applyFilters(); renderChips(); updateFilterCounts();
+    });
+  });
+
+  const ingSet = new Set();
+  MASTER.forEach(r=>r.ingredients.forEach(i=>{
+    const clean = i.name.trim();
+    if(clean) ingSet.add(clean);
+  }));
+  const allIngredients = Array.from(ingSet).sort((a,b)=>a.localeCompare(b));
+  renderIngredientOptions(allIngredients);
+
+  document.getElementById('ingMiniSearch').addEventListener('input', e=>{
+    const q = e.target.value.toLowerCase();
+    const filtered = allIngredients.filter(i=>i.toLowerCase().includes(q));
+    renderIngredientOptions(filtered);
+  });
+}
+
+function renderIngredientOptions(list){
+  const box = document.getElementById('ingOptions');
+  box.innerHTML = list.slice(0,300).map(i=>`
+    <label><input type="checkbox" data-ing="${esc(i)}" ${selectedIngredients.has(i)?'checked':''}> ${esc(i)}</label>
+  `).join('') || '<p class="note-line">No ingredients match.</p>';
+  box.querySelectorAll('input').forEach(cb=>{
+    cb.addEventListener('change', e=>{
+      const v = e.target.getAttribute('data-ing');
+      e.target.checked ? selectedIngredients.add(v) : selectedIngredients.delete(v);
+      applyFilters(); renderChips(); updateFilterCounts();
+    });
+  });
+}
+
+function updateFilterCounts(){
+  const setCnt = (id, n) => {
+    const el = document.getElementById(id);
+    el.textContent = n; el.style.display = n>0 ? 'inline-block':'none';
+  };
+  setCnt('cntType', selectedTypes.size);
+  setCnt('cntDiet', selectedDiets.size);
+  setCnt('cntIng', selectedIngredients.size);
+}
+
+function renderChips(){
+  const wrap = document.getElementById('activeChips');
+  const chips = [];
+  selectedTypes.forEach(t=>chips.push({label:t, remove:()=>{selectedTypes.delete(t); refreshAfterChipRemove();}}));
+  selectedDiets.forEach(d=>chips.push({label:DIET_LABEL[d], remove:()=>{selectedDiets.delete(d); refreshAfterChipRemove();}}));
+  selectedIngredients.forEach(i=>chips.push({label:i, remove:()=>{selectedIngredients.delete(i); refreshAfterChipRemove();}}));
+  wrap.innerHTML = chips.map((c,idx)=>`<span class="chip">${esc(c.label)} <button data-idx="${idx}">✕</button></span>`).join('');
+  wrap.querySelectorAll('button').forEach((btn,idx)=>{
+    btn.addEventListener('click', ()=>{ chips[idx].remove(); });
+  });
+}
+function refreshAfterChipRemove(){
+  applyFilters(); renderChips(); updateFilterCounts(); rebuildAllCheckboxStates();
+}
+function rebuildAllCheckboxStates(){
+  document.querySelectorAll('#typeOptions input').forEach(cb=>cb.checked = selectedTypes.has(cb.getAttribute('data-type')));
+  document.querySelectorAll('#dietOptions input').forEach(cb=>cb.checked = selectedDiets.has(cb.getAttribute('data-diet')));
+  document.querySelectorAll('#ingOptions input').forEach(cb=>cb.checked = selectedIngredients.has(cb.getAttribute('data-ing')));
+}
+
+/* ============================================================
+   SEARCH & FILTER LOGIC
+   ============================================================ */
+function applyFilters(){
+  const q = searchTerm.trim().toLowerCase();
+  FILTERED = MASTER.filter(r=>{
+    if(selectedTypes.size && !selectedTypes.has(r.dishType)) return false;
+    if(selectedDiets.size){
+      for(const d of selectedDiets){ if(!r.diet[d]) return false; }
+    }
+    if(selectedIngredients.size){
+      const names = r.ingredients.map(i=>i.name.toLowerCase());
+      for(const ing of selectedIngredients){
+        if(!names.some(n=>n.includes(ing.toLowerCase()))) return false;
+      }
+    }
+    if(q){
+      const hay = [r.name, r.area, r.region, ...r.ingredients.map(i=>i.name)].join(' ').toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  renderCount = 0;
+  document.getElementById('grid').innerHTML='';
+  renderNextPage();
+  document.getElementById('resultLine').textContent = `${FILTERED.length} dish${FILTERED.length!==1?'es':''} found across the atlas`;
+}
+
+/* ============================================================
+   RENDERING
+   ============================================================ */
+function cardHtml(r){
+  const dietIcons = DIET_KEYS.filter(k=>r.diet[k]).map(k=>`<span title="${DIET_LABEL[k]}">${DIET_ICON[k]}</span>`).join('');
+  return `
+    <div class="card" data-id="${esc(r.id)}">
+      <div class="card-img-wrap">
+        <img src="${esc(r.image)}" alt="${esc(r.name)}" loading="lazy" onerror="imgFallback(this)">
+        <div class="stamp"><span class="flag">${r.flag}</span>${esc(r.area)}</div>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">${esc(r.name)}</h3>
+        <div class="badge-row">
+          <span class="badge type">${esc(r.dishType)}</span>
+          <span class="badge">${esc(r.category)}</span>
+        </div>
+        <div class="diet-row">${dietIcons}</div>
+        <button class="view-btn" data-open="${esc(r.id)}">View Recipe</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderNextPage(){
+  const grid = document.getElementById('grid');
+  const slice = FILTERED.slice(renderCount, renderCount+PAGE_SIZE);
+  grid.insertAdjacentHTML('beforeend', slice.map(cardHtml).join(''));
+  renderCount += slice.length;
+  document.getElementById('loadMoreBtn').style.display = renderCount < FILTERED.length ? 'inline-block' : 'none';
+  grid.querySelectorAll('[data-open]').forEach(btn=>{
+    btn.addEventListener('click', ()=> openModal(btn.getAttribute('data-open')));
+  });
+  grid.querySelectorAll('.card').forEach(card=>{
+    card.addEventListener('click', (e)=>{
+      if(e.target.closest('button')) return;
+      openModal(card.getAttribute('data-id'));
+    });
+  });
+}
+
+/* ============================================================
+   MODAL
+   ============================================================ */
+let currentServings = 4;
+const BASE_SERVINGS = 4;
+let currentRecipe = null;
+
+function openModal(id){
+  const r = MASTER.find(x=>x.id===id);
+  if(!r) return;
+  currentRecipe = r;
+  currentServings = BASE_SERVINGS;
+  renderModal();
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeModal(){
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow='';
+}
+
+function renderModal(){
+  const r = currentRecipe;
+  const dietBadges = DIET_KEYS.filter(k=>r.diet[k]).map(k=>`<span class="badge">${DIET_ICON[k]} ${DIET_LABEL[k]}</span>`).join('');
+  const subsHtml = r.substitutions.length
+    ? `<ul class="sub-list">${r.substitutions.map(s=>`<li><b>${esc(s.ingredient)}</b> → ${esc(s.sub)}</li>`).join('')}</ul>`
+    : `<p class="note-line">No tricky ingredients detected — everything here should be easy to find at a regular grocery store.</p>`;
+
+  document.getElementById('modalCard').innerHTML = `
+    <button class="modal-close" id="modalCloseBtn">✕</button>
+    <div class="modal-hero">
+      <img src="${esc(r.image)}" alt="${esc(r.name)}" onerror="imgFallback(this)">
+      <div class="modal-hero-caption">
+        <h2>${esc(r.name)}</h2>
+        <div class="origin">${r.flag} ${esc(r.region)} / ${esc(r.area)}</div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div>
+        <div class="m-section">
+          <h3>History &amp; Origins</h3>
+          <p>${esc(r.history)}</p>
+        </div>
+        <div class="m-section">
+          <h3>Dietary Notes</h3>
+          <div class="diet-badges">${dietBadges || '<span class="badge">No specific tags matched</span>'}</div>
+          <p class="note-line">Estimated from ingredient text — verify independently for allergies, halal/kosher needs, or medical diets.</p>
+        </div>
+        <div class="m-section">
+          <h3>Ingredient Substitutions</h3>
+          ${subsHtml}
+        </div>
+      </div>
+      <div>
+        <div class="m-section">
+          <h3>Ingredients (Metric)</h3>
+          <div class="serving-ctrl">
+            <button id="servMinus">−</button>
+            <span class="count" id="servCount">${currentServings} servings</span>
+            <button id="servPlus">+</button>
+          </div>
+          <ul class="ing-list" id="ingList"></ul>
+        </div>
+        <div class="m-section">
+          <h3>Step-by-Step Instructions</h3>
+          <ol class="steps">${r.instructions.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+        </div>
+      </div>
+    </div>
+  `;
+  renderIngredientList();
+  document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+  document.getElementById('servMinus').addEventListener('click', ()=>{
+    if(currentServings>1){ currentServings--; document.getElementById('servCount').textContent = currentServings+' servings'; renderIngredientList(); }
+  });
+  document.getElementById('servPlus').addEventListener('click', ()=>{
+    currentServings++; document.getElementById('servCount').textContent = currentServings+' servings'; renderIngredientList();
+  });
+}
+
+function renderIngredientList(){
+  const r = currentRecipe;
+  const factor = currentServings / BASE_SERVINGS;
+  const list = document.getElementById('ingList');
+  list.innerHTML = r.ingredients.map(i=>{
+    const scaled = scaleMeasure(i.measure, factor);
+    return `<li><span>${esc(i.name)}</span><span class="qty">${esc(scaled)}</span></li>`;
+  }).join('');
+}
+
+/* ============================================================
+   EVENT WIRING
+   ============================================================ */
+document.getElementById('searchInput').addEventListener('input', e=>{
+  searchTerm = e.target.value;
+  applyFilters();
+});
+document.getElementById('loadMoreBtn').addEventListener('click', renderNextPage);
+document.getElementById('modalOverlay').addEventListener('click', e=>{
+  if(e.target.id==='modalOverlay') closeModal();
+});
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
+
+function toggleDropdown(btnId, panelId){
+  const btn = document.getElementById(btnId);
+  const panel = document.getElementById(panelId);
+  btn.addEventListener('click', e=>{
+    e.stopPropagation();
+    const wasOpen = panel.classList.contains('open');
+    document.querySelectorAll('.dropdown').forEach(d=>d.classList.remove('open'));
+    if(!wasOpen) panel.classList.add('open');
+  });
+}
+toggleDropdown('btnType','panelType');
+toggleDropdown('btnDiet','panelDiet');
+toggleDropdown('btnIng','panelIng');
+document.addEventListener('click', e=>{
+  if(!e.target.closest('.dropdown') && !e.target.closest('.filter-toggle-group button')){
+    document.querySelectorAll('.dropdown').forEach(d=>d.classList.remove('open'));
+  }
+});
+
+document.getElementById('btnClear').addEventListener('click', ()=>{
+  selectedTypes.clear(); selectedDiets.clear(); selectedIngredients.clear();
+  searchTerm=''; document.getElementById('searchInput').value='';
+  rebuildAllCheckboxStates();
+  applyFilters(); renderChips(); updateFilterCounts();
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
+loadAllRecipes();
+</script>
+</body>
+</html>
